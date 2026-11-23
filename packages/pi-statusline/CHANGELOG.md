@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 - 2026-11-23
+
+- Verify the statusline on Pi 1.6.0 in regular and fullscreen terminal modes
+  without raising the Pi peer minimum.
+- Fix the PTY smoke test's saved segment order to include the default `speed`
+  segment before `context`.
+
 ## 0.11.0 - 2026-11-20
 
 - Add a `speed` segment, enabled by default, that shows the `service_tier` of

@@ -22,13 +22,16 @@ permissions:
 
 jobs:
   pinned-suite:
-    name: Pinned suite
+    name: Pinned suite (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - run: npm ci
       - name: Install sandbox runtime host dependencies
@@ -92,9 +95,7 @@ jobs:
           fi
       - run: npm ci
         if: env.PI_SUBAGENTS_GATE_MODEL != ''
-      - name: Install pi binary (PI_SUBAGENTS_GATE_PI_BINARY)
-        if: env.PI_SUBAGENTS_GATE_MODEL != ''
-        run: npm i -g @earendil-works/pi-coding-agent
+      # The gate defaults to the workspace Pi installed by npm ci.
       - name: Run compatibility gate
         if: env.PI_SUBAGENTS_GATE_MODEL != ''
         run: npm run gate:pi-subagents

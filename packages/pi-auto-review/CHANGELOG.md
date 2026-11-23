@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.2 - 2026-11-23
+
+- Verify compatibility with Pi 1.6.0 without raising the Pi or
+  pi-permission-system peer minimums.
+- Run the TypeScript tests on Node 22 and 26 without relying on Node's removed
+  experimental transform flag. Add regression coverage for permission-system
+  decisions on chained shell commands.
+
 ## 0.28.1 - 2026-11-03
 
 - Keep the Pi peer floor at `>=1.4.0` and pi-permission-system `>=42.0.0`.

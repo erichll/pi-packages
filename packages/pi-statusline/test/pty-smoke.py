@@ -156,7 +156,7 @@ def run(layout):
             assert saved_config["icons"] == "nerd"
             assert saved_config["modelDisplay"] == "name"
             visible = [item["id"] for item in saved_config["segments"] if item["enabled"] and item["id"] != "thinking"]
-            assert visible[:2] == ["model", "context"]
+            assert visible[:3] == ["model", "speed", "context"], visible
             assert not (agent / "statusline.json").exists(), "Save must not recreate the old configuration path"
             print(f"PASS {mode}: atomic configuration save", flush=True)
             resize(40, 18)

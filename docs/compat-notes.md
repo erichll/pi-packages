@@ -182,6 +182,24 @@ Pi's own `@earendil-works/pi-ai`. The current sandbox peer floor is
 or hoisted copy is older. The development workspace uses 1.4.2 and Pi 1.3.0.
 The isolated host-peer tests cover Node, Bun and compiled-Bun loading.
 
+## 2026-11-23 Pi 1.6.0 / pi-subagents 0.90.0 verification
+
+The workspace lockfile now selects Pi 1.6.0 and pi-subagents 0.90.0.
+The sandbox development range is `^0.90.0`; the optional peer stays
+`>=0.83.0` and the structural loader floor stays `>=0.79.0`.
+Compared with the installed 0.89.1 release, the capability-ceiling API,
+run ownership, and the child tool-plan, launch, and session modules are
+byte-identical. The discovery and config changes leave canonical lookup and
+`scheduledRuns.enabled` intact. Named workflows remain forbidden in protected
+mode, regardless of the new concurrency option.
+
+Workspace type checking and the Node 22 and 26 suites pass. The deterministic
+and model-backed gates pass against the locked versions with parent
+`cliproxyapi/codex-auto-review` and child `cliproxyapi/gpt-5.6-luna`:
+`baseline: native-host-readable`, `protected: sandboxed-bash-blocked-host-read`,
+and `acknowledgement: @erichll:pi-sandbox`. This verifies protected launches
+and acknowledgement, not live steering.
+
 ## 2026-11-16 pi-subagents 0.88.1 verification
 
 The development pin is raised to `^0.88.1`; the npm peer stays `>=0.83.0` and

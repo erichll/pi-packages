@@ -1,2 +1,4 @@
-import { register } from "node:module";
-register("./external-ts-loader.mjs", import.meta.url);
+import { registerHooks } from "node:module";
+import { load, resolve } from "./external-ts-loader.mjs";
+
+registerHooks({ resolve, load });

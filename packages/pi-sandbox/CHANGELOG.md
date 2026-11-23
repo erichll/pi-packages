@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.4 - 2026-11-23
+
+- Verify protected native-background subagents on Pi 1.6.0 with
+  pi-subagents 0.90.0. Both the deterministic and model-backed gates passed:
+  the host probe was readable without protection and blocked by sandboxed Bash
+  in protected mode, which also returned the sandbox runtime acknowledgement.
+- Keep the Pi peer minimum at `>=1.4.0` and the optional pi-subagents peer
+  minimum at `>=0.83.0`.
+
 ## 0.29.3 - 2026-11-16
 
 - Raise the development pin to `pi-subagents ^0.88.1`; the peer stays
