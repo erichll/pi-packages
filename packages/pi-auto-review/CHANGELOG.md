@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.3 - 2026-11-26
+
+- Verify compatibility with Pi 1.6.1 and pi-permission-system 43.0.0
+  without raising the peer minimums.
+- Update the Bash permission integration tests to exercise both the v42 and
+  v43 policy loader interfaces.
+
 ## 0.28.2 - 2026-11-23
 
 - Verify compatibility with Pi 1.6.0 without raising the Pi or

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-// These real permission-system internals are verified against 41.0.0. Like
-// authorizer-integration.test.ts, this file is excluded from tsc and loaded
-// through register-external-ts.mjs because upstream uses extensionless imports.
+// Like authorizer-integration.test.ts, this file uses real permission-system
+// internals. It is excluded from tsc and loaded through
+// register-external-ts.mjs because upstream uses extensionless imports.
 import { BashProgram } from "../../../node_modules/@gotgenes/pi-permission-system/src/access-intent/bash/program.ts";
 import { resolveBashCommandCheck } from "../../../node_modules/@gotgenes/pi-permission-system/src/handlers/gates/bash-command.ts";
 import { GateRunner } from "../../../node_modules/@gotgenes/pi-permission-system/src/handlers/gates/runner.ts";
@@ -19,10 +19,13 @@ const cwd = "/repo";
 const normalizer = new PathNormalizer(posixPathFlavor, cwd);
 
 function policy(patterns: Record<string, "allow" | "ask" | "deny">) {
+  const config = { permission: { "*": "allow", bash: patterns } };
   const manager = new PermissionManager({
     flavor: posixPathFlavor,
     policyLoader: {
-      loadGlobalConfig: () => ({ permission: { "*": "allow", bash: patterns } }),
+      // v43 uses ordered scopes; v42 reads the same policy via separate methods.
+      loadScopes: () => [{ name: "global", config, floorsWhenInvalid: false }],
+      loadGlobalConfig: () => config,
       loadProjectConfig: () => ({}),
       loadAgentConfig: () => ({}),
       loadProjectAgentConfig: () => ({}),

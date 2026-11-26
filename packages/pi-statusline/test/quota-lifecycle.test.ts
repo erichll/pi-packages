@@ -59,6 +59,19 @@ test("native response hooks drive Usage, idle countdown, invalidation and old-co
     assert.match(row(), /40% 3h2m/);
     await response({}); assert.doesNotMatch(row(), /40%|21%/);
     await response();
+
+    // Pi 1.6.1 can report multiple HTTP attempts for one provider payload.
+    await fire("before_provider_request", { payload: {} });
+    await fire("after_provider_response", { status: 429, headers: { "retry-after": "60" } });
+    assert.doesNotMatch(row(), /40%|21%/, "a retry response without quota invalidates the old sample");
+    await fire("after_provider_response", { status: 200, headers: {
+      "x-codex-primary-used-percent": "55",
+      "x-codex-primary-window-minutes": "300",
+      "x-codex-primary-reset-at": quotaHeaders["x-codex-primary-reset-at"],
+    } });
+    assert.match(row(), /55%/, "the successful retry can report fresh quota without a new payload hook");
+    assert.doesNotMatch(row(), /40%|21%/, "retried responses do not merge quota windows");
+    await response();
     ctx.model = { ...ctx.model!, id: "other" }; await fire("model_select"); assert.doesNotMatch(row(), /40%|21%/);
     await fire("after_provider_response", { status: 200, headers: quotaHeaders }); assert.doesNotMatch(row(), /40%|21%/, "late callback is ignored");
     await response(); assert.match(row(), /40%/);
