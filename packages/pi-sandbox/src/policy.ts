@@ -291,9 +291,10 @@ export function toSandboxRuntimeConfig(
       allowRead: [...policy.filesystem.allowRead],
       allowWrite: [...policy.filesystem.allowWrite],
       denyWrite: [...policy.filesystem.denyWrite],
-      // pi-sandbox historically allowed commands such as `git remote set-url`.
-      // Sandbox Runtime continues to protect hooks independently.
-      allowGitConfig: true,
+      // `.git/config` can run host commands (core.fsmonitor, core.sshCommand,
+      // core.pager, …) the next time git runs outside the sandbox, so it stays
+      // read-only like hooks.
+      allowGitConfig: false,
     },
     network: {
       allowedDomains: [...policy.network.allowedDomains],

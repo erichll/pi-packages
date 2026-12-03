@@ -61,7 +61,7 @@ test("the default policy limits writes and protects sandbox configuration", () =
   assert.deepEqual(policy.network.deniedDomains, []);
   assert.equal(policy.network.strictAllowlist, false);
   const runtime = toSandboxRuntimeConfig(policy);
-  assert.equal(runtime.filesystem.allowGitConfig, true);
+  assert.equal(runtime.filesystem.allowGitConfig, false);
   assert.deepEqual(runtime.network.allowedDomains, []);
   assert.equal(runtime.network.strictAllowlist, false);
 });

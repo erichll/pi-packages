@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Keep `.git/config` read-only inside the sandbox (`allowGitConfig: false`).
+  A sandboxed command could set `core.fsmonitor` (or `core.sshCommand`,
+  `core.pager`, aliases, …) and get it executed on the host the next time git
+  runs outside the sandbox. Commands that change repository config, such as
+  `git remote set-url` or `git push -u`, must now run outside the sandbox.
+
 ## 0.29.4 - 2026-11-23
 
 - Verify protected native-background subagents on Pi 1.6.0 with
