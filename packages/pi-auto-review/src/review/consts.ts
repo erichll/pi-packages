@@ -8,10 +8,8 @@ export const PACKAGE_ROOT = dirname(
 );
 export const PROJECT_CONFIG_PATH = join(".pi", "pi-auto-review.json");
 export const USER_CONFIG_RELATIVE_PATH = join(
-  ".pi",
-  "agent",
   "extensions",
-  "pi-auto-review",
+  EXTENSION_NAME,
   "config.json",
 );
 export const BOUNDED_SURFACES = new Set(["path", "external_directory"]);

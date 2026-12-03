@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Respect Pi's active agent directory for trusted configuration and policy audit
+  storage, and protect the active profile's extension and log directories (#14).
+
 ## 0.28.3 - 2026-11-26
 
 - Verify compatibility with Pi 1.6.1 and pi-permission-system 43.0.0

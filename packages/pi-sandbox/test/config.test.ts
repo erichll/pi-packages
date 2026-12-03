@@ -71,6 +71,25 @@ test("defaults to the builtin provider when configuration is absent", () => {
   }
 });
 
+test("loads the trusted config from the active Pi profile", () => {
+  const workspace = makeTempRoot("pi-sandbox-profile-");
+  const agentDir = join(workspace, "profile");
+  const path = join(agentDir, "extensions", "pi-sandbox", "config.json");
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify({ subagents: { provider: "off" } }));
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    assert.equal(getPiSandboxConfigPath(), path);
+    assert.equal(loadPiSandboxConfig({ cwd: workspace }).subagents.provider, "off");
+    assert.equal(loadPiSandboxConfig({ home: workspace, cwd: workspace }).subagents.provider, "builtin");
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
 test("loads the extension-local config and supports project-level config merge", () => {
   const root = makeTempRoot("pi-sandbox-config-load-");
   const workspace = makeTempRoot("pi-sandbox-project-");

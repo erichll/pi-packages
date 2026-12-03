@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { userConfigPath } from "../review/config.ts";
 import type { ClassifiedPermission } from "./classifier.ts";
 import { loadSqlite, type SqliteDatabase, type SqliteModule } from "./sqlite.ts";
 
@@ -388,6 +389,6 @@ export class PolicyAuditStore {
   }
 }
 
-export function defaultPolicyAuditDirectory(home: string): string {
-  return join(home, ".pi", "agent", "extensions", "pi-auto-review");
+export function defaultPolicyAuditDirectory(home?: string): string {
+  return dirname(userConfigPath(home));
 }

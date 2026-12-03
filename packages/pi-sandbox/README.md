@@ -89,7 +89,7 @@ and ordinary `bun cli.js` launches use their existing JavaScript runtime.
 
 ## Subagent provider
 
-The provider is selected from the configuration (`~/.pi/agent/extensions/pi-sandbox/config.json` globally or `.pi/extensions/pi-sandbox/config.json` project-locally):
+The provider is selected from the [global and project configuration](#project-level-configuration-and-read-only-protection):
 
 ```json
 {
@@ -134,7 +134,7 @@ Configure both the protection mode and a non-empty canonical whitelist:
 ```
 
 The `pi-subagents` config at
-`~/.pi/agent/extensions/subagent/config.json` must also contain
+`extensions/subagent/config.json` under the active Pi agent directory must also contain
 `"scheduledRuns": { "enabled": false }`. Every launch must explicitly set
 `async: true`. Only direct single-agent launches are supported. Public
 `workflowScript` / `workflowScriptPath` children disable ambient
@@ -183,8 +183,8 @@ providers instead of silently weakening isolation.
 ## Network domain policy
 
 Domain authorization can be configured globally at
-`~/.pi/agent/extensions/pi-sandbox/config.json` or project-locally at
-`.pi/extensions/pi-sandbox/config.json` (merged with union semantics):
+`extensions/pi-sandbox/config.json` under the active Pi agent directory or
+project-locally at `.pi/extensions/pi-sandbox/config.json` (merged with union semantics):
 
 ```json
 {
@@ -330,8 +330,9 @@ once, and nesting depth is capped at three.
 
 ## Project-level configuration and read-only protection
 
-In addition to user-level configuration at `~/.pi/agent/extensions/pi-sandbox/config.json`,
-`pi-sandbox` supports project-level configuration placed at:
+The user-level configuration is `extensions/pi-sandbox/config.json` under
+Pi's agent directory (`~/.pi/agent` by default, respecting `PI_CODING_AGENT_DIR`).
+`pi-sandbox` also supports project-level configuration at:
 
 ```
 .pi/extensions/pi-sandbox/config.json
@@ -346,9 +347,8 @@ When present, project configuration is merged with global configuration:
 - The merged configuration must not enable both strict allowlist and Host-IPC `ask`.
 
 **Read-only Security Guarantee**:
-Project-level configuration is explicitly protected in the sandbox policy (`denyWrite`),
-meaning sandboxed tasks can read `.pi/extensions/pi-sandbox/config.json` but can never
-tamper with or overwrite it from within the sandbox.
+The sandbox policy (`denyWrite`) protects the project configuration and the
+extension and log directories in both the active and default Pi agent directories.
 
 ```bash
 pi install npm:@erichll/pi-auto-review

@@ -523,7 +523,9 @@ test("top, scope, and config fragment combine Bash maps with scalar tools", () =
       candidateSurface: "ask_user", candidatePattern: "", candidateSafetyClass: "observed_surface", count: 7 }),
   ];
   const all = reportFor(rows, { scope: "all" });
-  assert.equal(all.configTarget, "~/.pi/agent/extensions/pi-permission-system/config.json");
+  assert.equal(all.configTarget, process.env.PI_CODING_AGENT_DIR
+    ? "$PI_CODING_AGENT_DIR/extensions/pi-permission-system/config.json"
+    : "~/.pi/agent/extensions/pi-permission-system/config.json");
   assert.deepEqual(JSON.parse(all.configFragment), {
     permission: { bash: { "rg *": "allow" }, ask_user: "allow" },
   });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import {
   BOUNDED_SURFACES,
   EXTENSION_NAME,
@@ -171,8 +171,12 @@ export function packageConfigPath(): string {
   return join(dirname(dirname(fileURLToPath(import.meta.url))), "config.json");
 }
 
-export function userConfigPath(home = homedir()): string {
-  return join(home, USER_CONFIG_RELATIVE_PATH);
+export function configAgentDir(home?: string): string {
+  return home === undefined ? resolve(getAgentDir()) : join(home, ".pi", "agent");
+}
+
+export function userConfigPath(home?: string): string {
+  return join(configAgentDir(home), USER_CONFIG_RELATIVE_PATH);
 }
 
 function readJsonConfig(path: string): unknown {
@@ -194,8 +198,8 @@ export function loadConfig(): Config {
 }
 
 /**
- * User-global trusted overlay at
- * `~/.pi/agent/extensions/pi-auto-review/config.json`.
+ * User-global trusted overlay at `extensions/pi-auto-review/config.json`
+ * under Pi's active agent directory.
  * May set any legal config key, including model and autoConfirmBoundedAllows.
  */
 export function applyUserConfig(

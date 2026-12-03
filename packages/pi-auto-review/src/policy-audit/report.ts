@@ -237,6 +237,8 @@ export function buildPolicyAuditReport(
     "A suggestion reflects repeated approval history, not an independent proof that the capability is safe.",
   ];
   if (total === 0) warnings.unshift("No matching permission decisions were collected for this window and scope.");
+  // Point to the active profile without exposing its absolute path.
+  const globalConfigRoot = process.env.PI_CODING_AGENT_DIR ? "$PI_CODING_AGENT_DIR" : "~/.pi/agent";
   return {
     version: POLICY_AUDIT_REPORT_VERSION,
     scope: options.scope,
@@ -251,7 +253,7 @@ export function buildPolicyAuditReport(
     denialRate: rate(denied, total),
     configTarget: options.scope === "current"
       ? ".pi/extensions/pi-permission-system/config.json"
-      : "~/.pi/agent/extensions/pi-permission-system/config.json",
+      : `${globalConfigRoot}/extensions/pi-permission-system/config.json`,
     configFragment: buildConfigFragment(suggestedAllowRules),
     suggestedAllowRules,
     keepAskRules,

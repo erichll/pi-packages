@@ -66,6 +66,28 @@ test("the default policy limits writes and protects sandbox configuration", () =
   assert.equal(runtime.network.strictAllowlist, false);
 });
 
+test("the policy protects the active Pi profile even inside the writable workspace", () => {
+  const workspace = "/workspace/project";
+  const agentDir = join(workspace, "profile");
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  try {
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    const runtime = toSandboxRuntimeConfig(createDefaultPolicy(workspace));
+    assert.ok(runtime.filesystem.allowWrite.includes(workspace));
+    for (const path of [
+      join(agentDir, "extensions"),
+      join(agentDir, "extensions", "pi-sandbox", "config.json"),
+      join(agentDir, "logs"),
+      join(homedir(), ".pi", "agent", "extensions"),
+    ]) {
+      assert.ok(runtime.filesystem.denyWrite.includes(path), path);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+  }
+});
+
 test("the default policy denies writes to common workspace secrets", () => {
   const workspace = "/workspace/project";
   const policy = createDefaultPolicy(workspace);

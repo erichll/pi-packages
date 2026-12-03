@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -11,6 +12,7 @@ import {
   loadTrustedConfig,
   userConfigPath,
 } from "../src/index.ts";
+import { protectedWriteHardDeny } from "../src/review/guards.ts";
 
 const TEST_TMP_ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -207,6 +209,44 @@ test("userConfigPath resolves under the agent extensions directory", () => {
     userConfigPath("/home/demo"),
     "/home/demo/.pi/agent/extensions/pi-auto-review/config.json",
   );
+});
+
+test("the active Pi profile supplies the trusted config and retains write protection", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pi-auto-review-profile-")));
+  const agentDir = join(root, "profile");
+  const agentLink = join(root, "active-profile");
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  try {
+    delete process.env.PI_CODING_AGENT_DIR;
+    assert.equal(userConfigPath(), userConfigPath(homedir()));
+
+    const configPath = join(agentDir, "extensions", "pi-auto-review", "config.json");
+    mkdirSync(dirname(configPath), { recursive: true });
+    writeFileSync(configPath, JSON.stringify({ model: "profile/reviewer" }));
+    symlinkSync(agentDir, agentLink, "junction");
+    process.env.PI_CODING_AGENT_DIR = agentLink;
+
+    assert.equal(userConfigPath(), join(agentLink, "extensions", "pi-auto-review", "config.json"));
+    assert.equal(loadTrustedConfig().model, "profile/reviewer");
+    const request = {
+      id: "profile-write", source: "permission-system", surface: "filesystem-write",
+      operation: "write", cwd: root,
+    };
+    for (const path of [
+      userConfigPath(),
+      configPath,
+      join(dirname(configPath), "policy-audit.sqlite"),
+      join(agentDir, "logs", "review.jsonl"),
+      userConfigPath(homedir()),
+    ]) {
+      assert.equal(protectedWriteHardDeny({ ...request, path })?.rule, "security-control-tampering", path);
+    }
+    assert.equal(protectedWriteHardDeny({ ...request, path: join(root, "notes.txt") }), undefined);
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("security package loaded from the workspace is rejected", () => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Respect Pi's active agent directory for global configuration and protect its
+  extension and log directories from sandboxed writes.
 - Keep `.git/config` read-only inside the sandbox (`allowGitConfig: false`).
   A sandboxed command could set `core.fsmonitor` (or `core.sshCommand`,
   `core.pager`, aliases, …) and get it executed on the host the next time git

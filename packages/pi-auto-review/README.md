@@ -142,8 +142,9 @@ without calling the model. A reviewer-retry override does not bypass this limit.
 Configuration is resolved in this order:
 
 1. package defaults in `src/config.json`;
-2. optional trusted user overlay at
-   `~/.pi/agent/extensions/pi-auto-review/config.json`; and
+2. optional trusted user overlay at `extensions/pi-auto-review/config.json`
+   under Pi's agent directory (`~/.pi/agent` by default, respecting
+   `PI_CODING_AGENT_DIR`); and
 3. optional project tighten-only settings at `.pi/pi-auto-review.json`.
 
 Use the user-global file for normal customization. It may set any legal key:
@@ -449,9 +450,10 @@ URLs, credentials, or non-Bash tool arguments and inputs. Because safe bare Bash
 words are retained, command templates can contain non-secret filenames or
 project-specific labels; inspect suggestions before copying them.
 
-Data lives at
-`~/.pi/agent/extensions/pi-auto-review/policy-audit.sqlite`, beside an
-owner-only HMAC key. Version 0.25.0 migrates the database to schema v3; older
+Data lives at `extensions/pi-auto-review/policy-audit.sqlite` under the active
+Pi agent directory, beside the user config and an owner-only HMAC key. Profiles
+use separate audit databases; existing data in the default directory is not
+moved. Version 0.25.0 migrates the database to schema v3; older
 auto-review collectors cannot use that schema. After upgrading, restart or
 reload all sessions using the old extension. Do not delete the database to
 resolve a mixed-version collector warning. Node and Bun use the same database
@@ -475,10 +477,11 @@ LLM. Options are `--days 1..retention`, `--top 1..50`, `--min-count >=1`, and
 In addition to the redacted statistics, the report proposes copyable
 permission-system fragments. `--scope current` targets
 `.pi/extensions/pi-permission-system/config.json`; `--scope all` targets
-`~/.pi/agent/extensions/pi-permission-system/config.json`. The extension never
-reads, edits, or rewrites either file. Merge suggested Bash patterns into the
-existing `permission.bash` map and place the narrow allow entries after broader
-matching ask entries, because permission-system uses last-match-wins.
+`extensions/pi-permission-system/config.json` under the active Pi agent
+directory. The extension never reads, edits, or rewrites either file. Merge
+suggested Bash patterns into the existing `permission.bash` map and place the
+narrow allow entries after broader matching ask entries, because
+permission-system uses last-match-wins.
 
 Suggestions are discovered entirely from observed audit data; there is no
 built-in tool, executable, Git action, package-manager action, or read-only

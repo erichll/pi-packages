@@ -1,8 +1,13 @@
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { EXTENSION_NAME, PACKAGE_ROOT, PROJECT_CONFIG_PATH } from "./consts.ts";
-import { userConfigPath } from "./config.ts";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  EXTENSION_NAME,
+  PACKAGE_ROOT,
+  PROJECT_CONFIG_PATH,
+  USER_CONFIG_RELATIVE_PATH,
+} from "./consts.ts";
+import { configAgentDir } from "./config.ts";
 import { pathSurfaceInfo } from "../path-surfaces.ts";
 import type { BoundaryRequest } from "../broker/index.ts";
 
@@ -24,19 +29,26 @@ export function protectedWriteHardDeny(
   const target = request.resolvedPath || request.path;
   if (!target) return;
   const resolvedTarget = resolve(request.cwd, target);
-  const agentDir = join(homedir(), ".pi", "agent");
-  const protectedDirectories = [
-    PACKAGE_ROOT,
-    join(agentDir, "logs"),
-    join(agentDir, "extensions", "pi-auto-review"),
-  ];
-  const protectedFiles = [
-    join(request.cwd, PROJECT_CONFIG_PATH),
-    userConfigPath(),
-  ];
+  const agentDirs = new Set([configAgentDir(), configAgentDir(homedir())]);
+  const protectedDirectories = [PACKAGE_ROOT];
+  for (const agentDir of agentDirs) {
+    // Profile directories can be symlinks; protect both path spellings.
+    const roots = new Set([agentDir]);
+    try {
+      roots.add(realpathSync(agentDir));
+    } catch {
+      // The profile need not exist yet; still protect its configured path.
+    }
+    for (const root of roots) {
+      protectedDirectories.push(
+        join(root, "logs"),
+        join(root, dirname(USER_CONFIG_RELATIVE_PATH)),
+      );
+    }
+  }
   if (
     protectedDirectories.some((path) => isWithin(path, resolvedTarget)) ||
-    protectedFiles.includes(resolvedTarget)
+    resolvedTarget === join(request.cwd, PROJECT_CONFIG_PATH)
   ) {
     return {
       rule: "security-control-tampering",

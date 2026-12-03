@@ -10,6 +10,7 @@ import {
 } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SandboxRuntimeConfig } from "@anthropic-ai/sandbox-runtime";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { runtimeFilesystemPaths } from "./runtime.ts";
 import {
   PROJECT_PI_SANDBOX_CONFIG_PATH,
@@ -232,6 +233,7 @@ export function createDefaultPolicy(
 ): SandboxPolicy {
   const workspace = resolve(cwd);
   const home = resolve(homedir());
+  const agentDirs = new Set([resolve(getAgentDir()), join(home, ".pi", "agent")]);
   const runtimePaths = runtimeFilesystemPaths();
   const denyRead = home === parse(home).root ? [] : [home];
   const packageRelative = relative(workspace, PACKAGE_ROOT);
@@ -254,18 +256,13 @@ export function createDefaultPolicy(
       denyWrite: [
         join(workspace, ".pi", "pi-auto-review.json"),
         join(workspace, PROJECT_PI_SANDBOX_CONFIG_PATH),
-        join(home, ".pi", "agent", "logs"),
-        // Prevent the sandbox from installing or rewriting trusted extensions
-        // (includes ~/.pi/agent/extensions/pi-sandbox/config.json).
-        join(home, ".pi", "agent", "extensions"),
-        join(
-          home,
-          ".pi",
-          "agent",
-          "extensions",
-          "pi-sandbox",
-          "config.json",
-        ),
+        // Protect trusted extensions, config, and logs in both the active
+        // profile and the default profile (which can still be used later).
+        ...[...agentDirs].flatMap((agentDir) => [
+          join(agentDir, "logs"),
+          join(agentDir, "extensions"),
+          join(agentDir, "extensions", "pi-sandbox", "config.json"),
+        ]),
         ...(packageIsInWorkspace ? [] : [PACKAGE_ROOT]),
         ...runtimePaths.denyWrite,
         ...createWorkspaceSecretDenyWritePaths(workspace),

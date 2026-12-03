@@ -76,7 +76,8 @@ bunTest("Bun-compiled Pi loads the audit backend and produces a persistent repor
   const auditModule = fileURLToPath(new URL("../src/policy-audit/index.ts", import.meta.url));
   const binary = join(root, "pi");
   const extension = join(root, "probe.ts");
-  const directory = join(root, "audit");
+  const agentDir = join(root, "agent");
+  const directory = join(agentDir, "extensions", "pi-auto-review");
   try {
     writeFileSync(extension, `
       import { PolicyAuditController } from ${JSON.stringify(auditModule)};
@@ -85,7 +86,7 @@ bunTest("Bun-compiled Pi loads the audit backend and produces a persistent repor
           const warnings = [];
           const audit = new PolicyAuditController({
             config: () => ({ enabled: true, retentionDays: 180 }),
-            cwd: () => ctx.cwd, directory: ${JSON.stringify(directory)},
+            cwd: () => ctx.cwd,
             warn: message => warnings.push(message),
           });
           try {
@@ -94,7 +95,7 @@ bunTest("Bun-compiled Pi loads the audit backend and produces a persistent repor
               requestId: 'compiled-request', surface: 'bash', value: 'git status /private/secret-path',
               result: 'allow', resolution: 'user_approved', origin: 'project',
             });
-            const result = await audit.report({ days: 30, top: 20, minCount: 1, scope: 'current' });
+            const result = await audit.report({ days: 30, top: 20, minCount: 1, scope: 'all' });
             console.log(JSON.stringify({ ...result, warnings }));
           } catch (error) {
             console.error(error);
@@ -112,7 +113,7 @@ bunTest("Bun-compiled Pi loads the audit backend and produces a persistent repor
     assert.equal(build.status, 0, build.stderr);
     const run = spawnSync(binary, ["-ne", "-e", extension, "--no-session", "-p"], {
       cwd: root,
-      env: { ...process.env, PI_CODING_AGENT_DIR: join(root, "agent"), PI_PACKAGE_DIR: dirname(piDist) },
+      env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, PI_PACKAGE_DIR: dirname(piDist) },
       encoding: "utf8", timeout: 20_000,
     });
     assert.equal(run.status, 0, run.stderr);
@@ -120,7 +121,10 @@ bunTest("Bun-compiled Pi loads the audit backend and produces a persistent repor
     assert.deepEqual(result.warnings, []);
     assert.equal(result.report.total, 1);
     assert.equal(result.report.version, 3);
+    assert.equal(result.report.configTarget, "$PI_CODING_AGENT_DIR/extensions/pi-permission-system/config.json");
     assert.doesNotMatch(run.stdout, /secret-path|compiled-request/);
+    assert.ok(!run.stdout.includes(agentDir));
+    assert.ok(existsSync(join(directory, "policy-audit.sqlite")));
     assert.match(result.markdown, /git status/);
     const store = await PolicyAuditStore.open({ directory, retentionDays: 180 });
     try {

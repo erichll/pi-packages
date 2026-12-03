@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { NetworkConfigSchema } from "@anthropic-ai/sandbox-runtime";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 export const SUBAGENT_PROVIDERS = [
   "builtin",
@@ -69,15 +69,9 @@ export const DEFAULT_PI_SANDBOX_CONFIG: Readonly<PiSandboxConfig> = Object.freez
   },
 );
 
-export function getPiSandboxConfigPath(home = homedir()): string {
-  return join(
-    home,
-    ".pi",
-    "agent",
-    "extensions",
-    "pi-sandbox",
-    "config.json",
-  );
+export function getPiSandboxConfigPath(home?: string): string {
+  const agentDir = home === undefined ? resolve(getAgentDir()) : join(home, ".pi", "agent");
+  return join(agentDir, "extensions", "pi-sandbox", "config.json");
 }
 
 export const PROJECT_PI_SANDBOX_CONFIG_PATH = join(
