@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.29.5 - 2026-12-03
 
 - Respect Pi's active agent directory for global configuration and protect its
-  extension and log directories from sandboxed writes.
-- Keep `.git/config` read-only inside the sandbox (`allowGitConfig: false`).
-  A sandboxed command could set `core.fsmonitor` (or `core.sshCommand`,
-  `core.pager`, aliases, …) and get it executed on the host the next time git
-  runs outside the sandbox. Commands that change repository config, such as
+  extension and log directories from sandboxed writes (#14).
+- Keep `.git/config` read-only inside the sandbox (`allowGitConfig: false`, #16).
+  This prevents sandboxed commands from changing repository settings that can
+  trigger host execution. Commands that change repository config, such as
   `git remote set-url` or `git push -u`, must now run outside the sandbox.
 
 ## 0.29.4 - 2026-11-23

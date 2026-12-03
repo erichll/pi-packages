@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.28.4 - 2026-12-03
 
 - Respect Pi's active agent directory for trusted configuration and policy audit
   storage, and protect the active profile's extension and log directories (#14).
