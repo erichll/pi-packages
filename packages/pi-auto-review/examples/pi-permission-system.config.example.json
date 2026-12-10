@@ -3,7 +3,6 @@
 
   "debugLog": false,
   "permissionReviewLog": true,
-  "yoloMode": false,
   "doublePressToConfirm": true,
   "piInfrastructureReadPaths": [
     "~/.cargo/registry/*",

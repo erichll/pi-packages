@@ -39,6 +39,32 @@ const PERMISSION_RESOLUTIONS = new Set([
   "gate_error",
 ]);
 
+function classifyRuleOrigin(value: unknown): "project" | "user" | "default" | "other" | "none" {
+  if (typeof value === "string") {
+    const raw = value.toLowerCase();
+    if (raw.includes("project")) return "project";
+    if (raw.includes("user") || raw.includes("global")) return "user";
+    if (raw.includes("default") || raw.includes("package")) return "default";
+    return raw ? "other" : "none";
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value) || !("layer" in value)) return "none";
+
+  // Permission-system v47 includes the policy filename. Only bucket the known
+  // scopes and layers; never read the filename or pass the object to the store.
+  if (value.layer === "config" || value.layer === "default") {
+    const scope = "scope" in value ? value.scope : undefined;
+    switch (scope) {
+      case "project":
+      case "project-local":
+      case "project-agent": return "project";
+      case "global":
+      case "global-local": return "user";
+      case undefined: return value.layer === "default" ? "default" : "other";
+    }
+  }
+  return "other";
+}
+
 /** Upper bound on remembered ask spellings awaiting their decision event. */
 const REQUEST_FACTS_CACHE_LIMIT = 256;
 
@@ -171,14 +197,6 @@ export class PolicyAuditController {
     const classified = classifyPermission(event.surface, event.value, cwd);
     const digest = (kind: string, value: string) =>
       createHash("sha256").update(`${kind}\0${value}`).digest("hex");
-    const rawOrigin = typeof event.origin === "string" ? event.origin.toLowerCase() : "";
-    const origin = rawOrigin.includes("project")
-      ? "project"
-      : rawOrigin.includes("user") || rawOrigin.includes("global")
-        ? "user"
-        : rawOrigin.includes("default") || rawOrigin.includes("package")
-          ? "default"
-          : rawOrigin ? "other" : "none";
     const facts = this.requestFacts.get(event.requestId);
     const sanitized = {
       ...classified,
@@ -188,7 +206,7 @@ export class PolicyAuditController {
       requestId: digest("request", event.requestId),
       result,
       resolution: PERMISSION_RESOLUTIONS.has(event.resolution) ? event.resolution : "unknown",
-      origin,
+      origin: classifyRuleOrigin(event.origin),
       forwarded: event.forwarding !== null && event.forwarding !== undefined,
       matchedPattern: typeof event.matchedPattern === "string"
         ? digest("rule", event.matchedPattern)

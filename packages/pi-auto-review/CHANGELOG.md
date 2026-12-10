@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.28.5 - 2026-12-10
+
+- Fix policy audit reports that classified pi-permission-system 47's structured
+  rule origins as `none`. Project and user rules are grouped by scope again,
+  and older string origins remain supported.
+- Only the source category is stored, never the policy file path. Approval
+  behavior is unchanged, and no database migration is required. Existing audit
+  records are not rewritten.
+- Remove `yoloMode` from the example permission-system configuration.
+
 ## 0.28.4 - 2026-12-03
 
 - Respect Pi's active agent directory for trusted configuration and policy audit

@@ -352,6 +352,59 @@ test("controller returns a redacted command report", async () => {
   }
 });
 
+test("policy audit groups legacy and structured rule origins without storing policy paths", async () => {
+  const directory = temp("pi-policy-origin-");
+  const controller = new PolicyAuditController({
+    config: () => ({ enabled: true, retentionDays: 180 }), cwd: () => "/work/project",
+    directory, warn: () => assert.fail("unexpected audit warning"),
+  });
+  const file = "/private/project/private-policy.json";
+  const origins = [
+    "project:/work/project/config.json",
+    "global-local",
+    "package",
+    { layer: "config", scope: "project", file },
+    { layer: "config", scope: "project-local", file },
+    { layer: "config", scope: "project-agent", file },
+    { layer: "default", scope: "project", file },
+    { layer: "config", scope: "global", file },
+    { layer: "config", scope: "global-local", file },
+    { layer: "default" },
+    { layer: "config", scope: "agent", file },
+    { layer: "baseline" },
+    { layer: "session", grantedBy: "forwarded" },
+    { layer: "future-layer", scope: "project", file },
+    { layer: "config", scope: "not-a-project-scope", file },
+    null,
+    undefined,
+    ["project"],
+  ];
+  try {
+    for (const [index, origin] of origins.entries()) {
+      controller.record({
+        requestId: `origin-${index}`, surface: "bash", value: "git status",
+        result: "allow", resolution: "policy_allow", origin,
+      });
+    }
+    const { report, markdown } = await controller.report({ days: 30, top: 20, minCount: 1, scope: "current" });
+    assert.equal(report.total, origins.length);
+    assert.deepEqual(Object.fromEntries(report.approvalSources.map(({ name, count }) => [name, count])), {
+      "policy_allow/project": 5,
+      "policy_allow/user": 3,
+      "policy_allow/default": 2,
+      "policy_allow/other": 5,
+      "policy_allow/none": 3,
+    });
+    assert.equal(JSON.stringify(report).includes(file), false);
+    assert.equal(markdown.includes(file), false);
+    await controller.close();
+    assert.equal(readFileSync(join(directory, "policy-audit.sqlite")).includes(file), false);
+  } finally {
+    await controller.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("report provides bounded structured details and never repeats sensitive inputs", () => {
   const report = buildPolicyAuditReport({
     collectingSince: "2026-08-01T00:00:00.000Z", recommendationsSince: "2026-08-27T00:00:00.000Z",
