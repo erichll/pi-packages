@@ -204,3 +204,11 @@ test("legacy programmatic policies without strictAllowlist preserve approval beh
   delete policy.network.strictAllowlist;
   assert.equal(toSandboxRuntimeConfig(policy).network.strictAllowlist, false);
 });
+
+test("darwin runtime config allows TrustEvaluationAgent for system curl TLS", () => {
+  const policy = createDefaultPolicy("/workspace/project");
+  assert.deepEqual(toSandboxRuntimeConfig(policy, "darwin").network.allowMachLookup, [
+    "com.apple.TrustEvaluationAgent",
+  ]);
+  assert.equal(toSandboxRuntimeConfig(policy, "linux").network.allowMachLookup, undefined);
+});

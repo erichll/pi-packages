@@ -281,6 +281,7 @@ export function createDefaultPolicy(
 
 export function toSandboxRuntimeConfig(
   policy: SandboxPolicy,
+  platform: NodeJS.Platform = process.platform,
 ): SandboxRuntimeConfig {
   return {
     filesystem: {
@@ -300,6 +301,11 @@ export function toSandboxRuntimeConfig(
       allowLocalBinding: policy.network.allowLocalBinding,
       allowAllUnixSockets: policy.network.allowAllUnixSockets,
       allowUnixSockets: [...policy.network.allowUnixSockets],
+      ...(platform === "darwin"
+        // Apple `curl` evaluates TLS trust through TrustEvaluationAgent XPC; without
+        // this mach-lookup every system-curl HTTPS request fails with curl error 60.
+        ? { allowMachLookup: ["com.apple.TrustEvaluationAgent"] }
+        : {}),
     },
   };
 }
