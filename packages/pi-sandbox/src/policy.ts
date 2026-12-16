@@ -120,6 +120,7 @@ export type SandboxPolicy = {
     allowLocalBinding: boolean;
     allowAllUnixSockets: boolean;
     allowUnixSockets: string[];
+    allowMachLookup?: string[];
     httpProxyPort?: number;
   };
 };
@@ -275,6 +276,11 @@ export function createDefaultPolicy(
       allowLocalBinding: false,
       allowAllUnixSockets: false,
       allowUnixSockets: [],
+      // Apple `curl` evaluates TLS trust through TrustEvaluationAgent XPC; without
+      // this mach-lookup every system-curl HTTPS request fails with curl error 60.
+      ...(process.platform === "darwin"
+        ? { allowMachLookup: ["com.apple.TrustEvaluationAgent"] }
+        : {}),
     },
   };
 }
@@ -300,6 +306,9 @@ export function toSandboxRuntimeConfig(
       allowLocalBinding: policy.network.allowLocalBinding,
       allowAllUnixSockets: policy.network.allowAllUnixSockets,
       allowUnixSockets: [...policy.network.allowUnixSockets],
+      ...(policy.network.allowMachLookup
+        ? { allowMachLookup: [...policy.network.allowMachLookup] }
+        : {}),
     },
   };
 }
