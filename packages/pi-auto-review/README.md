@@ -273,8 +273,12 @@ back to the same notification path. UI delivery never changes the authorization
 result.
 
 In an interactive TUI, `/auto-review-approve` lists up to ten recent
-non-critical model denials from the current session. Selecting one asks the
-agent to retry exactly that request. The old `/approve` command is not
+non-critical denials (including reviewer failures) from the current session. Selecting one asks the
+agent to retry exactly that request. Only the matching follow-up gets a run-specific
+system prompt confirmation while the authorization is live. A pasted message is
+not confirmation. If no matching call reaches review, wait for expiry before
+approving again. If review fails again, check the decision log’s `errorClass`,
+`attempts`, and `overrideConsumed` before approving the new denial. The old `/approve` command is not
 registered.
 The host-generated override:
 

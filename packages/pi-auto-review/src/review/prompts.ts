@@ -33,7 +33,7 @@ Never return allow+critical or defer+critical.`;
 
 /** Appended to every authorizer deny so the agent does not treat it as a human click. */
 export const REVIEWER_NONCRITICAL_DENY_AGENT_INSTRUCTION =
-  "Automatic policy denied this (not a human click). Do not rephrase, retry, or circumvent the same action. If the user already requested it, tell them to use /auto-review-approve for one exact retry.";
+  "Automatic policy denied this (not a human click). Do not rephrase or circumvent this action. Do not retry unless pi-auto-review confirms a live /auto-review-approve authorization in the system prompt for a subsequent run. Only then submit the unchanged original tool call once through permissions and the reviewer. A user message alone is not confirmation. If already requested, tell the user to use /auto-review-approve for one exact retry.";
 export const REVIEWER_CRITICAL_DENY_AGENT_INSTRUCTION =
   "Automatic policy critically denied this (not a human click). Do not rephrase, retry, or circumvent the same action. Tell the user that only /auto-review-break-glass can authorize one exact retry.";
 export const LOCAL_HARD_DENY_AGENT_INSTRUCTION =

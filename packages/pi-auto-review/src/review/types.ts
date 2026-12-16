@@ -219,6 +219,8 @@ export type ReviewResult = {
   transcript: TranscriptResult;
   summary: ReviewExecutionSummary;
   unavailable?: boolean;
+  failureClass?: ReviewErrorClass;
+  retryOriginalRequestId?: string;
 };
 
 export class ReviewExecutionError extends Error {

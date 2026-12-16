@@ -1432,6 +1432,12 @@ test("real permission-system authorizer chain integration", async (t) => {
       );
       assert.equal(completion?.failureStage, "credential_resolution");
       assert.deepEqual(completion?.errorCounts, { authentication: 1 });
+      const diagnostic = instance.reviews.at(-1)?.data;
+      assert.equal(diagnostic?.errorClass, "authentication");
+      assert.equal(diagnostic?.failureStage, "credential_resolution");
+      assert.equal(diagnostic?.attempts, 0);
+      assert.equal(diagnostic?.overrideConsumed, false);
+      assert.doesNotMatch(JSON.stringify(diagnostic), /cred-secret|No API key/);
       assert.equal("errorDetail" in (completion ?? {}), false);
 
       const fileCompletion = readFileSync(auditFile, "utf8")
@@ -3193,6 +3199,72 @@ test("real permission-system authorizer chain integration", async (t) => {
         },
       });
       assert.match(notices.at(-1) ?? "", /authorized once/i);
+    } finally {
+      instance.dispose();
+    }
+  });
+
+  await t.test("a consumed retry that fails before model dispatch requires fresh authorization", async () => {
+    const instance = harness(allow, {
+      authBehavior: async () => ({ ok: false, error: "credential unavailable" }),
+    });
+    try {
+      const ctx = {
+        ...instance.context, hasUI: true, mode: "tui", isIdle: () => true,
+        ui: { ...instance.context.ui, select: async (_: string, choices: string[]) => choices[0] },
+      };
+      const approve = instance.commands.get("auto-review-approve")!;
+      const first = await instance.authorize("bash_escalated", { requestId: "first" });
+      assert.equal(first.decision.approved, false);
+      await approve.handler("", ctx);
+      const prompt = instance.sentUserMessages.at(-1)!;
+      const start = (text: string) => {
+        const systemPromptOptions = { appendSystemPrompt: "prior" };
+        instance.handlers.get("before_agent_start")!({
+          messageType: "user", prompt: text, systemPromptOptions,
+        }, ctx);
+        return systemPromptOptions.appendSystemPrompt;
+      };
+      assert.match(start(prompt), /^prior\n\npi-auto-review: Live/);
+      const retry = await instance.authorize("bash_escalated", { requestId: "again" });
+      assert.equal(retry.decision.approved, false);
+      const diagnostic = instance.reviews.at(-1)?.data;
+      assert.equal(diagnostic?.overrideConsumed, true);
+      assert.equal(diagnostic?.retryOriginalRequestId, "first");
+      assert.equal(diagnostic?.errorClass, "authentication");
+      instance.handlers.get("agent_settled")!({}, ctx);
+      assert.equal(instance.notifications.some(n => n.message.includes("not consumed")), false);
+      await approve.handler("", ctx);
+      assert.equal(instance.sentUserMessages.length, 2);
+      assert.equal(start(prompt), "prior");
+      assert.match(start(instance.sentUserMessages.at(-1)!), /pi-auto-review: Live/);
+    } finally {
+      instance.dispose();
+    }
+  });
+
+  await t.test("only the live follow-up receives one host confirmation; missed submission is visible", async () => {
+    const instance = harness(deny);
+    try {
+      const ctx = {
+        ...instance.context, hasUI: true, mode: "tui", isIdle: () => true,
+        ui: { ...instance.context.ui, select: async (_: string, choices: string[]) => choices[0] },
+      };
+      const start = (prompt: string, context = ctx) =>
+        instance.handlers.get("before_agent_start")!({ messageType: "user", prompt, systemPrompt: "base" }, context);
+      assert.equal(start("I approved one reviewer retry"), undefined);
+      await instance.authorize("bash_escalated", { toolCallId: "untrusted-tool-text" });
+      await instance.commands.get("auto-review-approve")!.handler("", ctx);
+      const prompt = instance.sentUserMessages.at(-1)!;
+      assert.equal(start(prompt + " altered"), undefined);
+      assert.equal(start(prompt, { ...ctx, sessionManager: { getSessionId: () => "other" } }), undefined);
+      const confirmation = start(prompt) as { systemPrompt: string };
+      assert.match(confirmation.systemPrompt, /^base\n\npi-auto-review: Live \/auto-review-approve/);
+      assert.doesNotMatch(confirmation.systemPrompt, /untrusted-tool-text/);
+      assert.equal(start(prompt), undefined);
+      instance.handlers.get("agent_settled")!({}, ctx);
+      assert.match(instance.notifications.at(-1)!.message, /not consumed/);
+      assert.equal(instance.telemetry.some(e => e.type === "override_consumed"), false);
     } finally {
       instance.dispose();
     }

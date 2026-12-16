@@ -124,6 +124,13 @@ export class RecentDenialStore {
     return structuredClone(denial);
   }
 
+  // Observational only: the broker still checks the actual retry at consume().
+  hasPendingRetry(sessionId: string, requestHash: string, requestId: string): boolean {
+    const pending = this.#pending.get(this.key(sessionId, requestHash));
+    return pending?.originalRequestId === requestId &&
+      this.#now() - pending.approvedAt <= this.#overrideTtlMs;
+  }
+
   authorizeCritical(
     requestId: string,
     sessionId: string,

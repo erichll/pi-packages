@@ -147,6 +147,32 @@ test("hard deny remains terminal after user authorizes a retry", async () => {
   assert.equal(reviewerCalls, 1);
 });
 
+test("pending confirmation binds the full compound call, not just the gated unit", () => {
+  let now = 0;
+  const store = new RecentDenialStore(10, () => now);
+  const compound: BoundaryRequest = {
+    ...request, source: "permission-system", surface: "bash",
+    command: "sort", executedUnit: "sort", fullCommand: "printf a | sort",
+    toolCallId: "call1",
+  };
+  store.record(compound, context, denied);
+  const approval = store.authorize(compound.id, context.sessionId)!;
+  const live = () => store.hasPendingRetry(context.sessionId, approval.requestHash, compound.id);
+  assert.equal(live(), true);
+  assert.equal(store.hasPendingRetry("other", approval.requestHash, compound.id), false);
+  assert.equal(store.hasPendingRetry(context.sessionId, approval.requestHash, "old"), false);
+  for (const fullCommand of ["printf b | sort", undefined]) {
+    assert.equal(store.consume({ ...compound, fullCommand }, context), undefined);
+  }
+  assert.equal(live(), true);
+  now = 60_001;
+  assert.equal(live(), false);
+  assert.ok(store.authorize(compound.id, context.sessionId));
+  assert.ok(store.consume({ ...compound, id: "next", toolCallId: "call2" }, context));
+  assert.equal(live(), false);
+  assert.equal(store.consume(compound, context), undefined);
+});
+
 test("recent denial storage is bounded to ten entries", () => {
   let now = 1_000;
   const store = new RecentDenialStore(10, () => now++);

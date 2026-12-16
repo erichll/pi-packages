@@ -298,6 +298,10 @@ export class BoundaryApprovalBroker {
     return result?.denial;
   }
 
+  hasPendingRetry(sessionId: string, requestHash: string, requestId: string): boolean {
+    return this.#denials.hasPendingRetry(sessionId, requestHash, requestId);
+  }
+
   authorizeRecentDenial(
     requestId: string,
     sessionId: string,

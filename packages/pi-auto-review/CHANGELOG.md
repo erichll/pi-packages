@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.28.6 - 2026-12-16
+
+- Fix conflicting instructions that could make the agent ask for
+  `/auto-review-approve` again instead of retrying. Pi now confirms a live
+  authorization in the system prompt for the matching follow-up only. The
+  original tool call still goes through permission checks and model review.
+- Warn when the retry run ends without consuming the authorization. If no
+  matching call reached review, you can approve again after the 60-second
+  authorization expires.
+- Distinguish reviewer failures from model denials in the UI. The decision log
+  now includes the error class and, when available, the failure stage, even
+  when no model request was sent. It also records whether the retry was
+  consumed and links it to the original request ID.
+
 ## 0.28.5 - 2026-12-10
 
 - Fix policy audit reports that classified pi-permission-system 47's structured
