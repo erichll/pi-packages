@@ -215,6 +215,31 @@ mechanism. Any future support must:
 - never use it as an automatic fallback for missing dependencies or invalid
   configuration.
 
+## macOS trust services
+
+Keep trust-service Mach lookup grants out of the default policy. Sandbox
+Runtime 0.0.78 emits an exact Seatbelt `global-name` for a literal
+`network.allowMachLookup` entry. Its separate `enableWeakerNetworkIsolation`
+option grants `com.apple.trustd.agent` and carries an upstream warning about
+possible data exfiltration. Neither setting is a pi-sandbox JSON option.
+
+On macOS 15.7.7, the launchd plists under `/System/Library/LaunchAgents/`
+register `com.apple.TrustEvaluationAgent` and `com.apple.trustd.agent` for
+different executables (`trustevaluationagent` and `trustd`). The former
+imports `SecTrustEvaluate`; Apple's [Security client](https://github.com/apple-oss-distributions/Security/blob/main/OSX/sec/ipc/client.c)
+selects a trustd service according to context. Different names do not imply
+independent capabilities or identical behavior. In a system curl 8.7.1
+Secure Transport test, permitting only `TrustEvaluationAgent` did not resolve
+a failed `trustd.agent` connection. This is not a result for all OS builds.
+
+A lookup grant applies to the whole sandboxed process tree, not just curl or
+a reviewed destination. [Trust evaluation can fetch missing intermediates](https://github.com/apple-oss-distributions/Security/blob/main/trust/headers/SecTrust.h)
+and `/System/Library/Sandbox/Profiles/com.apple.trustd.sb` permits outbound
+network access on that system. A successful proxy denial does not establish
+whether a service will fetch on a caller's behalf or enforce the same domain
+policy. No such fetch is demonstrated here. Any future exception needs a
+separate security review, not a project-controlled list of service names.
+
 ## Relationship to `hostIPC`
 
 `pi-sandbox` already provides the optional `hostIPC.mode: "ask"` mechanism. It

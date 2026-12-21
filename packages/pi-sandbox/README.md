@@ -385,6 +385,37 @@ The test suite covers real Linux Sandbox Runtime enforcement when its native
 dependencies are installed, plus deterministic broker, network approval,
 process cleanup, concurrency, and cross-platform orchestration tests.
 
+### Diagnosing macOS system curl TLS failures
+
+`curl: (60)` does not identify a missing sandbox permission. Check the same
+URL on the host with `/usr/bin/curl -q` first, and record `/usr/bin/curl -V`.
+MultiSSL builds can select different backends. For example, on macOS 15.7.7
+with curl 8.7.1 the default LibreSSL backend verified `example.com` inside the
+sandbox, while selecting Secure Transport failed after a successful CONNECT.
+Do not disable certificate checks or retry commands on the host automatically.
+
+The optional probe below contacts **example.com:443** and
+**expired.badssl.com:443**. Run only where both are permitted, from the
+repository root after installing locked dependencies. It uses the real broker,
+not the Host-IPC fallback. Only the positive review control can approve
+`example.com:443`; the other reviewed requests are denied.
+
+```sh
+node --experimental-strip-types scripts/pi-sandbox-macos-tls.mjs
+# Optional comparison on MultiSSL builds with Secure Transport:
+node --experimental-strip-types scripts/pi-sandbox-macos-tls.mjs --secure-transport
+```
+
+The probe exits nonzero on a failed expectation. CONNECT 403 is a proxy
+refusal, not a certificate error. CONNECT 200 means the tunnel opened, not
+that TLS succeeded. The probe skips the expired certificate test if the
+valid certificate test fails. An ask with no review can mean DNS returned a non-public address
+(e.g. a VPN synthetic address); this does not test reviewer denial. The
+probe uses a minimal environment, not user curl configuration or custom CAs.
+
+`network.allowMachLookup` and `enableWeakerNetworkIsolation` are **not**
+`config.json` options. See the [IPC security note](../../docs/pi-sandbox-local-network-and-unix-sockets.md#macos-trust-services).
+
 ## Upstream
 
 Sandbox Runtime is an Apache-2.0 licensed research preview:

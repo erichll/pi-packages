@@ -171,6 +171,18 @@ test("additional read paths extend rather than replace the default allowlist", (
   assert.ok(policy.filesystem.allowRead.includes("/opt/tools/helper"));
 });
 
+test("default and strict policies do not grant extra trust-service IPC", () => {
+  for (const strictAllowlist of [false, true]) {
+    const policy = createDefaultPolicy("/workspace/project", {
+      network: { allowedDomains: [], deniedDomains: [], strictAllowlist },
+    });
+    const runtime = toSandboxRuntimeConfig(policy);
+    assert.equal("allowMachLookup" in policy.network, false, process.platform);
+    assert.equal(runtime.network.allowMachLookup, undefined, process.platform);
+    assert.notEqual(runtime.enableWeakerNetworkIsolation, true, process.platform);
+  }
+});
+
 test("network policy is copied into the policy and runtime config", () => {
   const allowedDomains = ["github.com"];
   const deniedDomains = ["uploads.github.com", "*:22"];

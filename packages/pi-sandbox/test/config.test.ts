@@ -387,6 +387,9 @@ test("rejects malformed or invalid network policies with a precise path", () => 
     { allowedDomains: ["example_com.test"] },
     { allowedDomains: ["*"] },
     { allowedDomains: [], unexpected: [] },
+    { allowMachLookup: ["com.apple.TrustEvaluationAgent"] },
+    { allowMachLookup: ["com.apple.*"] },
+    { enableWeakerNetworkIsolation: true },
   ]) {
     assert.throws(() => parsePiSandboxConfig({ network }), /network/);
   }
@@ -459,6 +462,10 @@ test("rejects unsafe additional read path shapes", () => {
 });
 
 test("rejects invalid providers and unknown keys", () => {
+  assert.throws(
+    () => parsePiSandboxConfig({ enableWeakerNetworkIsolation: true }),
+    /unknown root key: enableWeakerNetworkIsolation/,
+  );
   assert.throws(
     () => parsePiSandboxConfig({ subagents: { provider: "automatic" } }),
     /subagents\.provider must be one of builtin, pi-subagents, off/,
