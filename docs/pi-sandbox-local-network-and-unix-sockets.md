@@ -217,10 +217,12 @@ mechanism. Any future support must:
 
 ## macOS trust services
 
-Keep trust-service Mach lookup grants out of the default policy. Sandbox
-Runtime 0.0.78 emits an exact Seatbelt `global-name` for a literal
-`network.allowMachLookup` entry. Its separate `enableWeakerNetworkIsolation`
-option grants `com.apple.trustd.agent` and carries an upstream warning about
+On macOS, the default policy adds one trust-service lookup, including in
+strict allowlist mode: `com.apple.TrustEvaluationAgent`. This lets Apple's
+curl fall back to system trust when LibreSSL cannot verify a chain using
+its local CA bundle. Sandbox Runtime 0.0.78 emits an exact Seatbelt
+`global-name` for this literal `network.allowMachLookup` entry. We leave
+`enableWeakerNetworkIsolation` disabled. That separate option grants `com.apple.trustd.agent` and carries an upstream warning about
 possible data exfiltration. Neither setting is a pi-sandbox JSON option.
 
 On macOS 15.7.7, the launchd plists under `/System/Library/LaunchAgents/`

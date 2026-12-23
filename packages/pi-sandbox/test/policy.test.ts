@@ -171,14 +171,17 @@ test("additional read paths extend rather than replace the default allowlist", (
   assert.ok(policy.filesystem.allowRead.includes("/opt/tools/helper"));
 });
 
-test("default and strict policies do not grant extra trust-service IPC", () => {
+test("default and strict policies grant only the macOS trust fallback lookup", () => {
   for (const strictAllowlist of [false, true]) {
     const policy = createDefaultPolicy("/workspace/project", {
       network: { allowedDomains: [], deniedDomains: [], strictAllowlist },
     });
     const runtime = toSandboxRuntimeConfig(policy);
-    assert.equal("allowMachLookup" in policy.network, false, process.platform);
-    assert.equal(runtime.network.allowMachLookup, undefined, process.platform);
+    const expected = process.platform === "darwin"
+      ? ["com.apple.TrustEvaluationAgent"]
+      : undefined;
+    assert.deepEqual(policy.network.allowMachLookup, expected);
+    assert.deepEqual(runtime.network.allowMachLookup, expected);
     assert.notEqual(runtime.enableWeakerNetworkIsolation, true, process.platform);
   }
 });
@@ -217,16 +220,8 @@ test("legacy programmatic policies without strictAllowlist preserve approval beh
   assert.equal(toSandboxRuntimeConfig(policy).network.strictAllowlist, false);
 });
 
-test("default policy allows TrustEvaluationAgent for system curl TLS on darwin only", () => {
+test("runtime config copies optional programmatic Mach lookup grants", () => {
   const policy = createDefaultPolicy("/workspace/project");
-  if (process.platform === "darwin") {
-    assert.deepEqual(policy.network.allowMachLookup, [
-      "com.apple.TrustEvaluationAgent",
-    ]);
-  } else {
-    assert.equal(policy.network.allowMachLookup, undefined);
-  }
-
   policy.network.allowMachLookup = ["com.apple.TrustEvaluationAgent"];
   const runtime = toSandboxRuntimeConfig(policy);
   assert.deepEqual(runtime.network.allowMachLookup, [

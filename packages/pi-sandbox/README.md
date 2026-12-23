@@ -413,6 +413,11 @@ valid certificate test fails. An ask with no review can mean DNS returned a non-
 (e.g. a VPN synthetic address); this does not test reviewer denial. The
 probe uses a minimal environment, not user curl configuration or custom CAs.
 
+On macOS, all sandboxed processes can look up `com.apple.TrustEvaluationAgent`
+so system curl can fall back to system trust. This also applies in strict
+allowlist mode. The proxy's domain rules may not cover network requests
+made by a system service on a process's behalf.
+
 `network.allowMachLookup` and `enableWeakerNetworkIsolation` are **not**
 `config.json` options. See the [IPC security note](../../docs/pi-sandbox-local-network-and-unix-sockets.md#macos-trust-services).
 

@@ -276,8 +276,8 @@ export function createDefaultPolicy(
       allowLocalBinding: false,
       allowAllUnixSockets: false,
       allowUnixSockets: [],
-      // Apple `curl` evaluates TLS trust through TrustEvaluationAgent XPC; without
-      // this mach-lookup every system-curl HTTPS request fails with curl error 60.
+      // Apple's curl can fall back to system trust when its local CA
+      // bundle cannot verify a server's certificate chain.
       ...(process.platform === "darwin"
         ? { allowMachLookup: ["com.apple.TrustEvaluationAgent"] }
         : {}),
