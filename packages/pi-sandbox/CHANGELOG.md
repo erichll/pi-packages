@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.6 - 2026-12-23
+
+- Fix curl error 60 on macOS when Apple's system curl needs to fall back to
+  system trust because its local CA bundle cannot verify the certificate
+  chain (#17, thanks @Esgariot).
+- The default macOS policy now allows all sandboxed processes to look up
+  `com.apple.TrustEvaluationAgent`, even in strict allowlist mode. The proxy's
+  domain rules may not cover requests made by the system service on a process's
+  behalf. The separate `com.apple.trustd.agent` lookup remains disabled.
+
 ## 0.29.5 - 2026-12-03
 
 - Respect Pi's active agent directory for global configuration and protect its
