@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29.0 - 2026-12-24
+
+- Raise the default reviewer output budget from 256 to 2048 tokens. If the
+  reviewer hits that limit, retry once at 4096 tokens within the existing
+  deadline and two-call limit. Explicit `maxTokens` settings remain hard
+  caps unless the user also configures `retryMaxTokens`.
+- Show last-attempt output and reasoning usage on length failures. Record
+  fixed schema issue codes and reject non-string decision enums.
+- Surface matching direct bash arguments only in the live retry context.
+  Decline nested Codemode replay before arming an authorization.
+
 ## 0.28.6 - 2026-12-16
 
 - Fix conflicting instructions that could make the agent ask for

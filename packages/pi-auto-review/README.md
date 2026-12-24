@@ -206,7 +206,8 @@ Package defaults:
   "model": "codex-auto-review",
   "reasoning": "low",
   "timeoutMs": 90000,
-  "maxTokens": 256,
+  "maxTokens": 2048,
+  "retryMaxTokens": 4096,
   "retries": 2,
   "maxUserTranscriptTokens": 1200,
   "maxToolTranscriptTokens": 1200,
@@ -245,7 +246,13 @@ attempts, and retry delays. Each attempt receives only the remaining time.
 Provider-internal retries are disabled, and a review makes at most two actual
 model calls even when the public `retries` value is higher.
 
-Valid decisions, output-length stops, timeouts, aborts, authentication/model/
+An output-length stop may retry once with a larger output budget (2048 → 4096
+by default), subject to the same deadline and two-call limit. Reasoning tokens
+can consume that budget. An explicit user `maxTokens` remains a hard cap unless
+the user also sets `retryMaxTokens` (at most 4096). A project `maxTokens`
+always disables expansion. Set `retries: 0` to disable all automatic retries.
+
+Valid decisions, timeouts, aborts, authentication/model/
 request errors, and unknown failures do not retry. Empty, non-JSON, or
 schema-invalid output and recognized connection, temporary 5xx, or 429
 failures may retry once when the retry budget and deadline allow it. A
@@ -276,9 +283,16 @@ In an interactive TUI, `/auto-review-approve` lists up to ten recent
 non-critical denials (including reviewer failures) from the current session. Selecting one asks the
 agent to retry exactly that request. Only the matching follow-up gets a run-specific
 system prompt confirmation while the authorization is live. A pasted message is
-not confirmation. If no matching call reaches review, wait for expiry before
+not confirmation. For direct bash calls the live follow-up can reference the
+complete arguments already in model context, without persisting another copy.
+Nested Codemode calls are not replayed: the script could repeat prior effects
+or depend on changed state. Inspect completed steps and explicitly request a
+new standalone verification instead. No retry authorization is armed for these.
+If no matching call reaches review, wait for expiry before
 approving again. If review fails again, check the decision log’s `errorClass`,
-`attempts`, and `overrideConsumed` before approving the new denial. The old `/approve` command is not
+`attempts`, and `overrideConsumed` before approving the new denial. `schemaIssues`
+identifies rejected fields or inconsistent decisions without storing response text.
+`outputBudget` is the last attempt’s cap, not the aggregate across attempts. The old `/approve` command is not
 registered.
 The host-generated override:
 

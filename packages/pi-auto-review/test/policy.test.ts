@@ -12,6 +12,16 @@ import {
 import { reviewerRequestView } from "../src/review/input.ts";
 import { MAX_REVIEWER_COMMAND_BYTES } from "../src/review/shell-text.ts";
 
+test("schema diagnostics reject coercible enum fields without echoing response data", () => {
+  const valid = { outcome: "allow", risk_level: "low", user_authorization: "unknown", rationale: "private" };
+  for (const key of ["outcome", "risk_level", "user_authorization"] as const) {
+    for (const value of [[valid[key]], { toString: "private" }]) {
+      assert.throws(() => parseDecision(JSON.stringify({ ...valid, [key]: value })), { issue: key });
+    }
+  }
+  assert.throws(() => parseDecision(JSON.stringify({ ...valid, outcome: "defer" })), { issue: "inconsistent_defer" });
+});
+
 test("detailed decisions require an exact consistent schema", () => {
   assert.deepEqual(
     parseDecision(

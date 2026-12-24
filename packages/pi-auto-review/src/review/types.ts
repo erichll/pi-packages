@@ -22,6 +22,7 @@ export type Config = {
   reasoning: ReasoningLevel;
   timeoutMs: number;
   maxTokens: number;
+  retryMaxTokens?: number;
   retries: number;
   maxUserTranscriptTokens: number;
   maxToolTranscriptTokens: number;
@@ -102,6 +103,8 @@ export type ReviewAttemptObservation = {
   stopReason: "stop" | "length" | "toolUse" | "error" | "aborted" | "deferred" | "unknown";
   durationMs: number;
   willRetry: boolean;
+  outputBudget?: number;
+  schemaIssue?: import("../policy.ts").DecisionIssue;
   usageAvailability: UsageAvailability;
   usage: ReviewUsage;
   // HTTP status reported by the provider response, when one was received.

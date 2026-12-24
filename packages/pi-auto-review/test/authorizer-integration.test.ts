@@ -1512,7 +1512,7 @@ test("real permission-system authorizer chain integration", async (t) => {
         name: "length",
         first: { stopReason: "length", content: [{ type: "text", text: "{" }] },
         expectedClass: "output_limit",
-        expectedCalls: 1,
+        expectedCalls: 2,
       },
       {
         name: "connection",
@@ -1649,6 +1649,10 @@ test("real permission-system authorizer chain integration", async (t) => {
         );
         assert.equal(attempts.length, entry.expectedCalls, entry.name);
         assert.equal(attempts[0]?.errorClass, entry.expectedClass, entry.name);
+        if (entry.name === "schema") {
+          assert.equal(attempts[0]?.schemaIssue, "fields");
+          assert.deepEqual(instance.reviews.at(-1)?.data.schemaIssues, ["fields"]);
+        }
         assert.equal(
           attempts[0]?.willRetry,
           entry.expectedCalls === 2,
@@ -1666,6 +1670,29 @@ test("real permission-system authorizer chain integration", async (t) => {
           JSON.stringify(instance.telemetry),
           /private (?:upstream|throttle|auth|invalid|unclassified|request)/,
         );
+      } finally {
+        instance.dispose();
+      }
+    }
+  });
+
+  await t.test("output exhaustion grows once, never exceeds an explicit cap, and shows last-call usage", async () => {
+    for (const retryMaxTokens of [4096, undefined]) {
+      const instance = harness({
+        stopReason: "length", content: [], usage: { output: 2048, reasoning: 2010 },
+      }, { interactiveTui: true, config: config({ retries: 2, retryMaxTokens }) });
+      try {
+        const result = await instance.authorize("network");
+        assert.equal(result.decision.approved, false);
+        assert.deepEqual(instance.modelCallOptions.map(call => call.maxTokens),
+          retryMaxTokens ? [2048, 4096] : [2048]);
+        if (retryMaxTokens) {
+          const [initial, retry] = instance.modelContexts.map(reviewerTranscript);
+          assert.equal(initial.systemPrompt, retry.systemPrompt);
+          assert.equal(initial.userPrompt, retry.userPrompt);
+        }
+        const widget = renderedWidgetLines(instance.widgets.at(-1)).join(" ");
+        assert.match(widget, new RegExp(`2048/${retryMaxTokens ?? 2048} output tokens, 2010 reasoning`));
       } finally {
         instance.dispose();
       }
@@ -3238,6 +3265,52 @@ test("real permission-system authorizer chain integration", async (t) => {
       assert.equal(instance.sentUserMessages.length, 2);
       assert.equal(start(prompt), "prior");
       assert.match(start(instance.sentUserMessages.at(-1)!), /pi-auto-review: Live/);
+    } finally {
+      instance.dispose();
+    }
+  });
+
+  await t.test("Codemode children never queue replay or arm a pending retry", async () => {
+    const instance = harness(deny);
+    try {
+      const ctx = {
+        ...instance.context, hasUI: true, mode: "tui", isIdle: () => true,
+        ui: { ...instance.context.ui, select: async (_: string, choices: string[]) => choices[0] },
+      };
+      const denied = await instance.authorize("bash_escalated", { toolName: "bash", toolCallId: "call|ctc_x/2" });
+      assert.match(denied.decision.denialReason ?? "", /Do not replay/);
+      assert.doesNotMatch(denied.decision.denialReason ?? "", /auto-review-approve/);
+      await instance.commands.get("auto-review-approve")!.handler("", ctx);
+      assert.equal(instance.sentUserMessages.length, 0);
+      assert.match(instance.notifications.at(-1)!.message, /No retry authorized: nested/);
+      await instance.authorize("bash_escalated", { toolName: "bash", toolCallId: "new" });
+      assert.equal(instance.reviews.at(-1)?.data.overrideConsumed, false);
+    } finally {
+      instance.dispose();
+    }
+  });
+
+  await t.test("direct bash retry references complete arguments only in the live model context", async () => {
+    const instance = harness(deny);
+    try {
+      const ctx = {
+        ...instance.context, hasUI: true, mode: "tui", isIdle: () => true,
+        ui: { ...instance.context.ui, select: async (_: string, choices: string[]) => choices[0] },
+      };
+      const args = { command: "touch /tmp/reviewed", timeout: 123 };
+      await instance.authorize("bash_escalated", { toolName: "bash", toolCallId: "direct" });
+      await instance.commands.get("auto-review-approve")!.handler("", ctx);
+      const prompt = instance.sentUserMessages.at(-1)!;
+      assert.doesNotMatch(prompt, /touch/);
+      instance.handlers.get("before_agent_start")!({ messageType: "user", prompt, systemPrompt: "base" }, ctx);
+      const getContext = (command: string) => instance.handlers.get("context")!({ messages: [
+        { role: "assistant", content: [{ type: "toolCall", id: "direct", name: "bash", arguments: { ...args, command } }] },
+        { role: "user", content: prompt },
+      ] }, ctx) as { messages: Array<{ content: string }> } | undefined;
+      assert.equal(getContext("other"), undefined);
+      assert.ok(getContext(args.command)?.messages.at(-1)?.content.endsWith(JSON.stringify(args)));
+      instance.handlers.get("agent_settled")!({}, ctx);
+      assert.equal(getContext(args.command), undefined);
     } finally {
       instance.dispose();
     }

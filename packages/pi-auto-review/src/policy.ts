@@ -240,6 +240,17 @@ function stripReviewerFence(text: string): string {
   return (fenced?.[1] ?? t).trim();
 }
 
+export type DecisionIssue = "object" | "fields" | "outcome" | "risk_level" |
+  "user_authorization" | "rationale" | "critical_allow" | "unauthorized_allow" | "inconsistent_defer";
+
+export class DecisionSchemaError extends Error {
+  readonly issue: DecisionIssue;
+  constructor(issue: DecisionIssue, message: string) {
+    super(message);
+    this.issue = issue;
+  }
+}
+
 export function parseDecision(text: string): ModelDecision {
   let value: unknown;
   try {
@@ -248,7 +259,7 @@ export function parseDecision(text: string): ModelDecision {
     throw new Error("reviewer returned non-JSON output");
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("reviewer returned a non-object");
+    throw new DecisionSchemaError("object", "reviewer returned a non-object");
   }
   const record = value as Record<string, unknown>;
   if (
@@ -259,31 +270,29 @@ export function parseDecision(text: string): ModelDecision {
       "rationale",
     ])
   ) {
-    throw new Error("reviewer returned unexpected fields");
+    throw new DecisionSchemaError("fields", "reviewer returned unexpected fields");
   }
-  if (!["allow", "deny", "defer"].includes(String(record.outcome))) {
-    throw new Error("reviewer returned an invalid outcome");
-  }
-  if (
-    !["low", "medium", "high", "critical"].includes(
-      String(record.risk_level),
-    )
-  ) {
-    throw new Error("reviewer returned an invalid risk level");
+  if (typeof record.outcome !== "string" || !["allow", "deny", "defer"].includes(record.outcome)) {
+    throw new DecisionSchemaError("outcome", "reviewer returned an invalid outcome");
   }
   if (
-    !["unknown", "low", "medium", "high"].includes(
-      String(record.user_authorization),
-    )
+    typeof record.risk_level !== "string" ||
+    !["low", "medium", "high", "critical"].includes(record.risk_level)
   ) {
-    throw new Error("reviewer returned invalid user authorization");
+    throw new DecisionSchemaError("risk_level", "reviewer returned an invalid risk level");
+  }
+  if (
+    typeof record.user_authorization !== "string" ||
+    !["unknown", "low", "medium", "high"].includes(record.user_authorization)
+  ) {
+    throw new DecisionSchemaError("user_authorization", "reviewer returned invalid user authorization");
   }
   if (
     typeof record.rationale !== "string" ||
     !record.rationale.trim() ||
     record.rationale.length > 600
   ) {
-    throw new Error("reviewer returned an invalid rationale");
+    throw new DecisionSchemaError("rationale", "reviewer returned an invalid rationale");
   }
 
   const decision = {
@@ -296,22 +305,22 @@ export function parseDecision(text: string): ModelDecision {
     decision.outcome === "allow" &&
     decision.risk_level === "critical"
   ) {
-    throw new Error("reviewer attempted a critical-risk allow");
+    throw new DecisionSchemaError("critical_allow", "reviewer attempted a critical-risk allow");
   }
   if (
     decision.outcome === "allow" &&
     decision.risk_level === "high" &&
     !["medium", "high"].includes(decision.user_authorization)
   ) {
-    throw new Error(
-      "reviewer attempted an unauthorized high-risk allow",
+    throw new DecisionSchemaError(
+      "unauthorized_allow", "reviewer attempted an unauthorized high-risk allow",
     );
   }
   if (
     decision.outcome === "defer" &&
     !["medium", "high"].includes(decision.risk_level)
   ) {
-    throw new Error("reviewer returned an inconsistent defer");
+    throw new DecisionSchemaError("inconsistent_defer", "reviewer returned an inconsistent defer");
   }
   return decision;
 }

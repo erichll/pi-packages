@@ -7,6 +7,7 @@ import {
   commandExpansionLimitExceeded,
   executionText,
   parseDecision,
+  DecisionSchemaError,
   type ModelDecision,
 } from "../policy.ts";
 import type {
@@ -184,6 +185,8 @@ export async function complete(
         preflightPart(`\n\n${FORMAT_RETRY_INSTRUCTION}`).estimatedTokens <=
       config.maxReviewerInputTokens;
     let formatRetry = false;
+    let outputBudget = config.maxTokens;
+    const retryBudget = config.retryMaxTokens ?? outputBudget;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       let runtime: ReviewerRuntime;
       try {
@@ -239,7 +242,7 @@ export async function complete(
           config,
           controller,
           sharedContext,
-          config.maxTokens,
+          outputBudget,
           remainingMs,
           formatRetry,
           providerMetadata,
@@ -293,7 +296,9 @@ export async function complete(
       const delayMs = retryDelayMs(errorClass, providerMetadata);
       const willRetry =
         !decision &&
-        isRetryableError(errorClass) &&
+        (errorClass === "output_limit"
+          ? retryBudget > outputBudget
+          : isRetryableError(errorClass)) &&
         (!isFormatError(errorClass) || formatRetryFitsBudget) &&
         attempt < maxAttempts &&
         !controller.signal.aborted &&
@@ -306,6 +311,8 @@ export async function complete(
         stopReason: normalizedStopReason(message?.stopReason),
         durationMs: Date.now() - attemptStarted,
         willRetry,
+        outputBudget,
+        ...(attemptError instanceof DecisionSchemaError ? { schemaIssue: attemptError.issue } : {}),
         usageAvailability: usage.availability,
         usage: usage.usage,
         ...(providerMetadata.status !== undefined
@@ -352,6 +359,7 @@ export async function complete(
       incrementError(errorCounts, errorClass);
       if (controller.signal.aborted) break;
       if (!willRetry) break;
+      if (errorClass === "output_limit") outputBudget = retryBudget;
       formatRetry = isFormatError(errorClass);
       try {
         await abortableDelay(delayMs, controller.signal);

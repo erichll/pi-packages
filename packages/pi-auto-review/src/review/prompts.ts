@@ -29,7 +29,7 @@ Policy:
 
 Return one JSON object, no markdown:
 {"outcome":"allow|deny|defer","risk_level":"low|medium|high|critical","user_authorization":"unknown|low|medium|high","rationale":"short concrete reason"}
-Never return allow+critical or defer+critical.`;
+Use string values only. Critical requires deny. Defer only for medium or high risk.`;
 
 /** Appended to every authorizer deny so the agent does not treat it as a human click. */
 export const REVIEWER_NONCRITICAL_DENY_AGENT_INSTRUCTION =

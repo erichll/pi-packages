@@ -85,7 +85,13 @@ test("project config can only tighten trusted settings and is frozen", () => {
 test("user config can fully overlay package trusted settings", () => {
   const packageConfig = loadConfig();
   assert.equal(packageConfig.model, "codex-auto-review");
-  assert.equal(packageConfig.maxTokens, 256);
+  assert.equal(packageConfig.maxTokens, 2048);
+  assert.equal(packageConfig.retryMaxTokens, 4096);
+  assert.equal(applyUserConfig(packageConfig, { maxTokens: 512 }).retryMaxTokens, undefined);
+  assert.equal(applyProjectConfig(packageConfig, { maxTokens: 512 }).retryMaxTokens, undefined);
+  assert.throws(() => applyProjectConfig(packageConfig, { retryMaxTokens: 4096 }));
+  assert.throws(() => applyUserConfig(packageConfig, { retryMaxTokens: 8192 }));
+  assert.throws(() => applyUserConfig(packageConfig, { retryMaxTokens: 512 }));
   assert.equal(packageConfig.maxReviewerInputTokens, 8_192);
   assert.equal(packageConfig.breakGlassEnabled, true);
   const effective = applyUserConfig(packageConfig, {

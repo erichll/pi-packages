@@ -17,7 +17,7 @@ export const DEFAULT_CONFIG: Config = {
   model: "codex-auto-review",
   reasoning: "low",
   timeoutMs: 90_000,
-  maxTokens: 256,
+  maxTokens: 2048,
   retries: 2,
   maxUserTranscriptTokens: 1_200,
   maxToolTranscriptTokens: 1_200,
@@ -41,6 +41,7 @@ export function validateConfig(value: unknown, source: string): Config {
     "reasoning",
     "timeoutMs",
     "maxTokens",
+    "retryMaxTokens",
     "retries",
     "maxUserTranscriptTokens",
     "maxToolTranscriptTokens",
@@ -93,6 +94,11 @@ export function validateConfig(value: unknown, source: string): Config {
     config.maxTokens > 4_096
   ) {
     throw new Error(`${EXTENSION_NAME}: maxTokens must be 256..4096`);
+  }
+  if (config.retryMaxTokens !== undefined &&
+      (!Number.isInteger(config.retryMaxTokens) ||
+       config.retryMaxTokens < config.maxTokens || config.retryMaxTokens > 4096)) {
+    throw new Error(`${EXTENSION_NAME}: retryMaxTokens must be maxTokens..4096`);
   }
   if (
     !Number.isInteger(config.retries) ||
@@ -219,6 +225,8 @@ export function applyUserConfig(
     {
       ...packageConfig,
       autoConfirmBoundedAllows: [...packageConfig.autoConfirmBoundedAllows],
+      // Existing explicit limits remain hard caps unless the user opts in.
+      ...(overlay.maxTokens !== undefined ? { retryMaxTokens: undefined } : {}),
       ...overlay,
       policyAudit: {
         ...packageConfig.policyAudit,
@@ -316,6 +324,7 @@ export function applyProjectConfig(
     }
     (merged[key] as number) = raw[key];
   }
+  if (raw.maxTokens !== undefined) delete merged.retryMaxTokens;
   if (raw.failureMode !== undefined) {
     if (raw.failureMode !== "deny") {
       throw new Error(
