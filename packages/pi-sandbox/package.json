@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "^0.0.78",
-    "@erichll/pi-auto-review": "^0.28.0",
+    "@erichll/pi-auto-review": "^0.29.0",
     "jiti": "2.7.0"
   },
   "peerDependencies": {
